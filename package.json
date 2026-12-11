@@ -1,0 +1,23 @@
+{
+  "name": "biq-bankr-market-desk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Three Bankr skills for pricing a Base USDC data request, reading the market brief, and checking a holding window.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "risk": "node skills/biq-risk-window/scripts/run.mjs",
+    "events": "node skills/biq-event-window/scripts/run.mjs",
+    "quote": "node skills/biq-quote-check/scripts/run.mjs",
+    "demo": "node scripts/demo.mjs",
+    "test": "node --test --test-concurrency=1",
+    "scan:secrets": "node scripts/scan-secrets.js"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "viem": "2.58.13",
+    "zod": "4.6.7"
+  }
+}
