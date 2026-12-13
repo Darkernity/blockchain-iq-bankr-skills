@@ -11,9 +11,23 @@ metadata:
 
 # Read the market brief
 
+After import, run this offline check from the skill directory with Node 22+. It works even if only `SKILL.md` arrived.
+
+```sh
+node -e 'const fs=require("node:fs"), files="abort.mjs catalog.mjs client.mjs events.mjs http.mjs io.mjs payloads.mjs payment.mjs risk-window.mjs run.mjs schemas.mjs signer.mjs".split(" "); const missing=files.filter(p=>{const s=fs.lstatSync("scripts/"+p,{throwIfNoEntry:false});return !s?.isFile() || !s.size}); if(missing.length){console.error("INCOMPLETE",...missing);process.exit(1)} console.log("FILES_OK",files.length)'
+```
+
+Expect `FILES_OK 12`. On `INCOMPLETE`, stop and report the missing files. Only after that check passes, run the offline smoke test.
+
+```sh
+node scripts/run.mjs --fixture --json
+```
+
+Expect `mode=fixture`, `digest.refresh.decision=reuse` and `paymentStatus=no_new_payment`. If a package is missing, check the sandbox's pinned packages above. Stop on any failure.
+
 For “Can I reuse the brief from before the release?” use the saved result first. From this skill directory, run `node scripts/run.mjs --stdin --json < brief.json`. Give the user the leading moves, any opposing 24h/30d trend and the UTC refresh cutoff. Use `digest.provenance` to explain missing figures or a missing source timestamp.
 
-For a demonstration use `node scripts/run.mjs --fixture`. Its clock and data belong to the historical catalog example. A replay accepts `--as-of` with an explicit UTC offset.
+The fixture clock and data belong to the historical catalog example. A replay accepts `--as-of` with an explicit UTC offset.
 
 A request to buy one fresh BIQ brief needs an approved USDC ceiling. With the user's privately provisioned signer available to the process, the one-cent command is `node scripts/run.mjs --pay --cap 0.01 --json`. This mode alone reads `BIQ_PRIVATE_KEY` and can submit one x402 authorization to the pinned BIQ endpoint. Keep keys out of chat and command arguments. If the user only wants a price, use `biq-quote-check`.
 
