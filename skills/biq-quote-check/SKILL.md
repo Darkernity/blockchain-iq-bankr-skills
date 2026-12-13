@@ -11,13 +11,45 @@ metadata:
 
 # Price one data request
 
-After import, run this offline check from the skill directory with Node 22+. It works even if only `SKILL.md` arrived.
+Source version `2026.12.13-rc.1` · 7 files including this document and 6 files in `scripts/`.
+
+From the skill directory, use Node 22+ and the **first block from the trusted release**. It checks the files without importing them or installing packages.
 
 ```sh
-node -e 'const fs=require("node:fs"), files="catalog.mjs http.mjs io.mjs payment.mjs quotes.json run.mjs".split(" "); const missing=files.filter(p=>{const s=fs.lstatSync("scripts/"+p,{throwIfNoEntry:false});return !s?.isFile() || !s.size}); if(missing.length){console.error("INCOMPLETE",...missing);process.exit(1)} console.log("FILES_OK",files.length)'
+node -e '
+const fs = require("node:fs"), { createHash } = require("node:crypto");
+const sha = data => createHash("sha256").update(data).digest("base64");
+const expected = {
+  "scripts/catalog.mjs": "kF7bcJRijvdzpLEa2jzB9HeH2lzFAnXU7CYp70FNMro=",
+  "scripts/http.mjs": "VZkq0j+6qQgIs/mxBQ/qvi40qoGKngT8ckmNApd6acw=",
+  "scripts/io.mjs": "8nEuie7+CG282D0fkEmCk1FnJhVVF0evQgqdIGUpVZk=",
+  "scripts/payment.mjs": "QdRoIpq61+O6OCA0sNubhR72ejjVm9Fd4iJBMyKL7r8=",
+  "scripts/quotes.json": "Ndi1wFO8nyw+oDU76csA/X+WqJhtaYLa5x9XbhA8ceg=",
+  "scripts/run.mjs": "ULzm4y3DI/cuTRR4HnkteXPASGv7+pognbdMAOJnBMc="
+};
+const self = "T4aJ31sdF3Dl97+qmGAP71gR5P8I704Z+D/8ctChcCQ=";
+const directory = fs.lstatSync("scripts", {throwIfNoEntry:false})?.isDirectory();
+const missing = [], actual = {};
+for (const path of ["SKILL.md", ...Object.keys(expected)]) {
+  const doc = path === "SKILL.md";
+  const file = (doc || directory) && fs.lstatSync(path, {throwIfNoEntry:false});
+  if (!file || !file.isFile() || !file.size) { missing.push(path); continue; }
+  const data = fs.readFileSync(path);
+  actual[path] = sha(data);
+  const checked = doc ? sha(Buffer.from(data.toString("latin1").replace(self, "@SELF@"), "latin1")) : actual[path];
+  if (checked !== (doc ? self : expected[path])) { console.error("DRIFT", path, actual[path]); process.exitCode = 1; }
+}
+if (missing.length) { console.error("INCOMPLETE", ...missing); process.exitCode = 1; }
+if (directory) for (const file of fs.readdirSync("scripts")) {
+  if (!Object.hasOwn(expected, "scripts/"+file)) { console.error("UNEXPECTED", "scripts/"+file); process.exitCode = 1; }
+}
+if (process.exitCode) process.exit(1);
+console.log("FILES_OK", Object.keys(expected).length, "biq-quote-check", "2026.12.13-rc.1");
+for (const [path, hash] of Object.entries(actual)) console.log("SHA-256", hash, path);
+'
 ```
 
-Expect `FILES_OK 6`. On `INCOMPLETE`, stop and report the missing files. Only after that check passes, run the offline smoke test.
+Expect `FILES_OK 6 biq-quote-check 2026.12.13-rc.1` and 7 SHA-256 lines (Base64). Compare every path and digest with the release’s `host-manifest.json`. Stop on `INCOMPLETE`, `DRIFT`, `UNEXPECTED`, a mismatch or any error. Only then run the offline example.
 
 ```sh
 node scripts/run.mjs --fixture --resource brief --cap 0.01 --json
@@ -25,9 +57,10 @@ node scripts/run.mjs --fixture --resource brief --cap 0.01 --json
 
 Expect `decision=within_cap`, `amountAtomic="10000"` and `signed=false`. If a package is missing, check the sandbox's pinned packages above. Stop on any failure.
 
-For “Does the calendar fit my one-cent research budget?” run the following from this skill directory.
+For a one-cent cap, check the brief and the calendar separately from this directory. At the fixture prices, expect the brief to fit exactly and the calendar to exit 1 with `PRICE_ABOVE_CAP`.
 
 ```sh
+node scripts/run.mjs --live --resource brief --cap 0.01 --json
 node scripts/run.mjs --live --resource calendar --cap 0.01 --json
 ```
 
