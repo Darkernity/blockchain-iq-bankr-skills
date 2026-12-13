@@ -1,0 +1,97 @@
+{
+  "source": "https://www.blockchainiq.co/api/x402/v1",
+  "capturedAt": "2026-12-11T14:24:25Z",
+  "catalog": {
+    "x402Version": 2,
+    "paymentRails": [
+      {
+        "network": "eip155:8453",
+        "networkName": "base",
+        "asset": "USDC",
+        "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e"
+      }
+    ],
+    "data": [
+      {
+        "id": "macro",
+        "method": "GET",
+        "path": "/api/x402/v1/macro",
+        "price": "$0.05"
+      },
+      {
+        "id": "calendar",
+        "method": "GET",
+        "path": "/api/x402/v1/calendar",
+        "price": "$0.03"
+      },
+      {
+        "id": "brief",
+        "method": "GET",
+        "path": "/api/x402/v1/brief",
+        "price": "$0.01"
+      }
+    ]
+  },
+  "challenges": {
+    "brief": {
+      "x402Version": 2,
+      "resource": {
+        "url": "https://www.blockchainiq.co/api/x402/v1/brief"
+      },
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "amount": "10000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        }
+      ]
+    },
+    "calendar": {
+      "x402Version": 2,
+      "resource": {
+        "url": "https://www.blockchainiq.co/api/x402/v1/calendar"
+      },
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "amount": "30000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        }
+      ]
+    },
+    "macro": {
+      "x402Version": 2,
+      "resource": {
+        "url": "https://www.blockchainiq.co/api/x402/v1/macro"
+      },
+      "accepts": [
+        {
+          "scheme": "exact",
+          "network": "eip155:8453",
+          "amount": "50000",
+          "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+          "maxTimeoutSeconds": 300,
+          "extra": {
+            "name": "USD Coin",
+            "version": "2"
+          }
+        }
+      ]
+    }
+  }
+}

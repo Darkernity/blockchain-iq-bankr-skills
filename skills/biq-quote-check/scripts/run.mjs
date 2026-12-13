@@ -52,7 +52,12 @@ export async function runQuote(flags, { fetchImpl = globalThis.fetch } = {}) {
   let observedAt;
   const signal = AbortSignal.timeout(30_000);
   if (flags.fixture) {
-    const saved = JSON.parse(await readFile(new URL('../fixtures/quotes.json', import.meta.url), 'utf8'));
+    let saved;
+    try {
+      saved = JSON.parse(await readFile(new URL('./quotes.json', import.meta.url), 'utf8'));
+    } catch {
+      throw problem('FIXTURE_UNAVAILABLE', 'Check the import of scripts/quotes.json. Offline replay needs a readable quote capture.');
+    }
     catalog = saved.catalog;
     challenge = saved.challenges[id];
     observedAt = saved.capturedAt;
