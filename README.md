@@ -19,7 +19,7 @@ Market data | refresh_at_start | max_age at 2026-10-10T08:10:24.000Z
 No new payment.
 ```
 
-**[Make one paid call](#one-paid-brief-on-base)** after an unsigned check. [December 11, 2026 BaseScan receipt](https://basescan.org/tx/0x4e8f435eefac0a844dd112c959c24b0ac8f72d11d65c27165584e6bae6b05c5e) records the earlier local $0.01 brief. This revision has no new paid receipt. The latest hosted risk import was incomplete. Hosted signing and the hosted one-cent fit remain unverified. [Host status and retest](#use-in-bankr)
+**[One paid brief](#one-paid-brief-on-base)** requires separate approval after an unsigned check. All import checks below are free. [December 11, 2026 BaseScan receipt](https://basescan.org/tx/0x4e8f435eefac0a844dd112c959c24b0ac8f72d11d65c27165584e6bae6b05c5e) records the earlier local $0.01 brief. This revision has no new paid receipt. The latest hosted risk import was incomplete. Hosted signing and the hosted one-cent fit remain unverified. [Host status and retest](#use-in-bankr)
 
 ## Check the price without signing
 
@@ -99,7 +99,7 @@ The local client pins the exact HTTPS resource, x402 v2, Base mainnet (`eip155:8
 
 ## Use in Bankr
 
-Ask Bankr to install one skill at a time with `install the skill at <URL>`. Use the public GitHub folder for the skill you want.
+**Source version `2026.12.13-rc.1`** is an import candidate. Verify that the public branch contains this exact [file manifest](host-manifest.json) and matching files before using these URLs. In particular, an older `main` cannot test this change. Ask Bankr to `install the skill at <URL>` for one folder at a time.
 
 - **Quote check** · <https://github.com/Darkernity/blockchain-iq-bankr-skills/tree/main/skills/biq-quote-check>
 - **Risk window** · <https://github.com/Darkernity/blockchain-iq-bankr-skills/tree/main/skills/biq-risk-window>
@@ -107,26 +107,33 @@ Ask Bankr to install one skill at a time with `install the skill at <URL>`. Use 
 
 The [Bankr install guide](https://docs.bankr.bot/skills/in-bankr/from-github/) describes resource copying and same-source replacement on reinstall. The [skill format reference](https://docs.bankr.bot/skills/in-bankr/skill-format/) covers the sandbox's pinned `metadata.clawdbot.requires.packages`.
 
-**Hosted evidence from prior versions.** On December 12, 2026, Installed skills and Files showed private installs for quote and event. Bankr's agent reported a live calendar refusal at $0.03 against $0.01 and a synthetic stdin result of `review_timed_event`. Only `SKILL.md` and `scripts/` were observed. The UI provided agent summaries without raw stdout. On December 13, risk showed only `SKILL.md` and its details failed to load. No complete risk install, hosted brief fit, hosted payment or managed signer is established. The paid CLI reads its own signer configuration and has no integration with Bankr's trading wallet.
+**Prior hosted evidence.** On December 12, 2026, Installed skills and Files showed quote and event. The agent reported an unsigned calendar refusal and a synthetic event conflict. On December 13, an earlier risk attempt reportedly yielded only instructions. During the later update, the risk directory was absent from Files, quote showed six companions with unconfirmed contents, and event had no completion reply before the free quota ran out. All three detail pages failed to load. This candidate still needs a fresh hosted install. The paid CLI uses its own signer configuration and has no integration with Bankr's trading wallet.
 
 ### Recheck an import without spending
 
-1. Confirm the public folder contains this revision. Install one folder at a time. Save any skipped files, warnings and errors. In Installed skills and Files, inspect `/skills/<slug>/` and open the detail view. An install message alone proves very little.
-2. From each installed folder, check `node --version` (22+) and run the first `node -e` block in its `SKILL.md`. It uses only Node’s filesystem API and lists missing or empty files even on a documentation-only import. Expect `FILES_OK 12` for risk, `FILES_OK 6` for quote and `FILES_OK 4` for event. Stop on `INCOMPLETE`. This checks presence. Use the export comparison below to check contents.
-3. Run the second block in each skill. Risk should return `reuse` with `no_new_payment`, quote `within_cap` with `signed=false` and event `review_timed_event` with `no_new_payment`. All three are offline. From quote's directory, repeat the two unsigned checks above using `node scripts/run.mjs` in place of `npm run -s quote --`. Record exit code, stdout, stderr and timestamp, and distinguish agent summaries from raw output. Never supply a key for these checks.
-4. If an export is available, compare it from the **repository root** with `npm run verify:host -- --installed /path/to/biq-risk-window`. The folder name selects the skill. Missing, extra or changed scripts and mismatched `SKILL.md` fail the comparison. The check never executes imported code.
+| Skill | Files including SKILL.md | Bytes | Expected first line | Offline command result |
+| --- | ---: | ---: | --- | --- |
+| [Risk](skills/biq-risk-window/SKILL.md) | 3 | 46,442 | `FILES_OK 2 biq-risk-window 2026.12.13-rc.1` | `digest.refresh.decision=reuse`, `paymentStatus=no_new_payment` |
+| [Quote](skills/biq-quote-check/SKILL.md) | 7 | 24,335 | `FILES_OK 6 biq-quote-check 2026.12.13-rc.1` | `decision=within_cap`, `amountAtomic="10000"`, `signed=false` |
+| [Event](skills/biq-event-window/SKILL.md) | 5 | 20,318 | `FILES_OK 4 biq-event-window 2026.12.13-rc.1` | `decision=review_timed_event`, `paymentStatus=no_new_payment` |
+
+1. Save the original source, installed state, Files listing and any local edits. For an authorized fresh install, remove the old copy, verify its removal and install the matching folder. Record the source commit, UTC time, skipped filenames, policy notices and errors. Inspect Installed skills, Files under `/skills/<slug>/` and the detail page separately. Record an unanswered request as unresolved and reconcile it before retrying.
+2. From that folder check `node --version` (22+). Copy the **first shell block from the matching repository version** of the linked SKILL.md. This inline check uses only Node's built-in filesystem and crypto APIs. It never executes the installed scripts. Verify the first line and every `SHA-256 <Base64> <path>` against the manifest. Stop on any mismatch, missing output, `INCOMPLETE`, `DRIFT`, `UNEXPECTED` or nonzero exit. An old copy can agree with its own old instructions. Bankr maintains a separate edit counter, so the UI version and timestamps cannot establish source identity.
+3. Run that skill's second block offline and check the result above. Only for quote, run both unsigned checks from the price section with `node scripts/run.mjs` in place of `npm run -s quote --`. Save stdout, stderr, exit code and observation time. Label agent summaries separately from raw output. Never supply a key for the retest.
+4. If exported, check each directory from a trusted repository root with `npm run verify:host -- --installed /path/to/biq-risk-window`. Substitute the actual directory, keeping its original name. Missing, extra or changed scripts and mismatched SKILL.md fail. The comparison never executes imported code.
 
 ### If only the instructions arrive
 
-- **File count or size.** The original risk folder had 15 files and 45,031 bytes, well within documented byte limits. The guide specifies a reference count limit and gives no script count limit. The new folder has 13 files. The brief example lives in the entry script and snapshot handling shares the event module. Quote data lives under `scripts/` too. Compare skipped filenames and any explicit limit warnings. A complete import of the same revision weighs against a fixed limit at that count.
-- **Signer policy.** Risk and quote declare identical package pins. Risk alone includes `signer.mjs` and the explicit `BIQ_PRIVATE_KEY` payment route. Capture any policy message and stop if blocked. A successful unchanged import weighs against a blanket block. Missing scripts alone cannot identify a policy.
-- **Interrupted import.** If no policy warning appears, check the same source again after a fresh session, preserving any local edits before an authorized reinstall. A complete readback after a partial one supports a transient failure. The same missing files across runs call for an importer investigation. If files are intact but imports fail, check the runtime and pinned packages separately.
+- **Risk packaging.** The previous 13 files totaled 46,148 bytes. The new `scripts/run.mjs` contains the CLI and analysis. [signer.mjs](skills/biq-risk-window/scripts/signer.mjs) contains signing, authorization, payment checks, response schemas and transport. The two-script layout tests a file-count hypothesis. Both layouts are well inside the published byte limits. The documented count limit of 30 concerns references. No limit warning was reported.
+- **Policy or importer.** Risk and quote declare identical package versions. Risk retains the explicit `--pay` route and `BIQ_PRIVATE_KEY`. Record any policy block verbatim and stop. If a confirmed fresh import still yields zero resources, raise it with the host for policy or importer investigation. Absent files alone do not distinguish these causes.
+- **Partial import or runtime failure.** Compare paths and digests. Old hashes or extra scripts can reveal a stale copy. If the files match but the CLI fails, check the runtime and pinned packages. A failed details view has its own outcome.
 
 ## Verify locally
 
 ```sh
 npm ci --ignore-scripts --no-audit
 npm test
+node --test --experimental-vm-modules --test-concurrency=1 --experimental-test-isolation=none --test-reporter=spec test/*.test.js
 npm run demo
 npm run verify:host
 npm run scan:secrets
@@ -134,10 +141,13 @@ npm run scan:secrets
 
 `npm run verify:host` reports `PASS` or `FAIL` for each skill, lists failures and exits nonzero if any check fails. This is an offline source check that also reports file totals and bytes. It does not contact Bankr.
 
+- **Release identity.** The check matches source files to `host-manifest.json` at the repository root. The manifest covers all 15 skill files, excludes itself and hashes the raw bytes including line endings. The inline check also validates its own SKILL.md by replacing only the embedded `const self` digest value with `@SELF@` for that internal comparison. Its printed SHA-256 always covers the full file. All digests use standard Base64.
+- **Maintainers.** When releasing changed files, update the version in [the generator](scripts/host-manifest.mjs), each SKILL.md and entry point, then regenerate with `node scripts/host-manifest.mjs --write`. Review the changed instructions and manifest, synchronize the table above and rerun verification. Never regenerate from a host export.
+
 - **Size limits.** Bankr documents 2 MB per resource, 5 MB per skill, 1 MB for `SKILL.md` and up to 30 references of 100 KB each. The preflight uses decimal units and counts every file toward the folder total.
 - **Repository requirements.** The check requires all three folders and a dated quote fixture containing all three challenges. Each `SKILL.md` must use this repo's frontmatter style (two-space nesting and inline lists), a `name` matching its folder, a description, `node` in `requires.bins` and exact package pins matching `package.json`. The root manifest must declare Node.js 22 or later.
 - **Portable scripts.** Each folder needs an executable `scripts/run.mjs`. The check parses every `.mjs`, verifies relative imports resolve to files inside the same folder and checks package imports against the skill's pins. It rejects symlinks, computed dynamic imports and script imports that would be lost in a scripts-only copy.
 
 Node may show seven passing test files in a restricted shell. On Node 22.24.0, `npm test -- --experimental-test-isolation=none` prints the individual cases. The VM Modules experimental warning comes from the offline static parser.
 
-The **107 tests** use inert signer and transport doubles and temporary skill copies for missing imports, scripts-only launches and freshness boundaries. The offline quote fixtures are projections of BIQ’s December 11 catalog and unsigned challenges. Only `--fixture` reads the quote capture. `FIXTURE_UNAVAILABLE` means check the copy of `scripts/quotes.json`. The demo brief is the catalog’s published example, and synthetic regression inputs live under `test/`. The secret scan reports filenames and signal types. The original integration code is MIT licensed. Dependencies retain their upstream licenses. [License](LICENSE)
+The **115 tests** use inert signer and transport doubles and temporary skill copies for missing imports, scripts-only launches and freshness boundaries. The offline quote fixtures are projections of BIQ’s December 11 catalog and unsigned challenges. Only `--fixture` reads the quote capture. `FIXTURE_UNAVAILABLE` means check the copy of `scripts/quotes.json`. The demo brief is the catalog’s published example, and synthetic regression inputs live under `test/`. The secret scan reports filenames and signal types. The original integration code is MIT licensed. Dependencies retain their upstream licenses. [License](LICENSE)

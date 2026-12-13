@@ -1,0 +1,28 @@
+{
+  "version": "2026.12.13-rc.1",
+  "algorithm": "SHA-256",
+  "encoding": "base64",
+  "skills": {
+    "biq-event-window": {
+      "SKILL.md": "MSz+sb+4OyWD9fr3ghnQu1qwhR3s+V70j1t98EXdrPo=",
+      "scripts/events.mjs": "guDBPUsvfI+QklSjyqNQYA2dk0s4nmyEpREmdgDCQHY=",
+      "scripts/io.mjs": "8nEuie7+CG282D0fkEmCk1FnJhVVF0evQgqdIGUpVZk=",
+      "scripts/run.mjs": "+wp8nMgKXt7NxOs7tQ6jCMl76PlHsx+fE7O6+qAsBZY=",
+      "scripts/schemas.mjs": "rB6TGm3px4ju4qz85z16ggEzocYhy38OA0PjwQ9N+Ao="
+    },
+    "biq-quote-check": {
+      "SKILL.md": "6b7AvcfDEOPT4h1MxUaO6CZ6+eLjywgEogvVejTcABM=",
+      "scripts/catalog.mjs": "kF7bcJRijvdzpLEa2jzB9HeH2lzFAnXU7CYp70FNMro=",
+      "scripts/http.mjs": "VZkq0j+6qQgIs/mxBQ/qvi40qoGKngT8ckmNApd6acw=",
+      "scripts/io.mjs": "8nEuie7+CG282D0fkEmCk1FnJhVVF0evQgqdIGUpVZk=",
+      "scripts/payment.mjs": "QdRoIpq61+O6OCA0sNubhR72ejjVm9Fd4iJBMyKL7r8=",
+      "scripts/quotes.json": "Ndi1wFO8nyw+oDU76csA/X+WqJhtaYLa5x9XbhA8ceg=",
+      "scripts/run.mjs": "ULzm4y3DI/cuTRR4HnkteXPASGv7+pognbdMAOJnBMc="
+    },
+    "biq-risk-window": {
+      "SKILL.md": "ZMnUjbn9bYI+FF7DzTOvosCPw6yhKOTZmiVKBEqtiQw=",
+      "scripts/run.mjs": "1zGwsgFj/r7WPNIqZbGkOX57HI7pvNZd5z7h2/zInLA=",
+      "scripts/signer.mjs": "bqoDmJflLJ4TqVj++knPSMvCVlsp6SojEwGEBeVb3DM="
+    }
+  }
+}
