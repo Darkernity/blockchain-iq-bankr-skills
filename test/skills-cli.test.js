@@ -54,12 +54,21 @@ test('each Bankr folder declares its own executable and exact SDK requirements; 
 });
 
 test('portable copies use identical guards, response schemas, clock rules and argument parsing', () => {
+  // Compare each complete module body. Only the import headers differ after bundling.
+  const sections = new Map();
+  for (const bundle of ['run', 'signer']) {
+    const path = new URL('biq-risk-window/scripts/' + bundle + '.mjs', skills);
+    for (const section of readFileSync(path, 'utf8').split('\n// --- ').slice(1)) {
+      const [name, body] = section.split('.mjs ---\n');
+      assert.ok(!sections.has(name), 'Duplicate risk section ' + name);
+      sections.set(name, body);
+    }
+  }
   const files = { 'biq-quote-check': ['payment', 'catalog', 'http', 'io'], 'biq-event-window': ['events', 'schemas', 'io'] };
   for (const [slug, modules] of Object.entries(files)) {
     for (const name of modules) {
-      const source = readFileSync(new URL('biq-risk-window/scripts/' + name + '.mjs', skills));
-      const shipped = readFileSync(new URL(slug + '/scripts/' + name + '.mjs', skills));
-      assert.ok(source.equals(shipped), slug + ' has drifted from shared ' + name);
+      const shipped = readFileSync(new URL(slug + '/scripts/' + name + '.mjs', skills), 'utf8');
+      assert.equal(sections.get(name), shipped.replace(/^(?:import [^\n]+\n)+\n/, ''), slug + ' has drifted from shared ' + name);
     }
   }
 });

@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BASE_NETWORK, BASE_PAY_TO, BASE_USDC, RESOURCES } from '../skills/biq-risk-window/scripts/catalog.mjs';
-import { guardPayment } from '../skills/biq-risk-window/scripts/payment.mjs';
-import { checkAuthorizationWindow } from '../skills/biq-risk-window/scripts/signer.mjs';
+import { BASE_NETWORK, BASE_PAY_TO, BASE_USDC, RESOURCES, guardPayment, checkAuthorizationWindow } from '../skills/biq-risk-window/scripts/signer.mjs';
 
 const url = RESOURCES.marketBrief.url;
 const offer = Object.freeze({

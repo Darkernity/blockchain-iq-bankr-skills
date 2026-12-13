@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { composeRiskWindowBrief } from '../skills/biq-risk-window/scripts/risk-window.mjs';
+import { composeRiskWindowBrief } from '../skills/biq-risk-window/scripts/run.mjs';
 
 const brief = JSON.parse(readFileSync(new URL('./fixtures/brief.json', import.meta.url), 'utf8'));
 const calendar = JSON.parse(readFileSync(new URL('./fixtures/calendar.json', import.meta.url), 'utf8'));

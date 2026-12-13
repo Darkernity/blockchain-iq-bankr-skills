@@ -11,6 +11,8 @@ import { verifyHost } from '../scripts/verify-host.mjs';
 
 const repo = join(import.meta.dirname, '..');
 const slug = 'biq-event-window';
+const release = JSON.parse(readFileSync(join(repo, 'host-manifest.json')));
+const importCheck = doc => /^node -e '([^']+)'$/m.exec(doc)[1];
 
 function copySkill(t) {
   const root = mkdtempSync(join(tmpdir(), 'biq-host-'));
@@ -18,6 +20,7 @@ function copySkill(t) {
   const skill = join(root, 'skills', slug);
   const manifest = join(root, 'package.json');
   cpSync(join(repo, 'package.json'), manifest);
+  cpSync(join(repo, 'host-manifest.json'), join(root, 'host-manifest.json'));
   cpSync(join(repo, 'skills', slug), skill, { recursive: true });
   return { root, skill, manifest, doc: join(skill, 'SKILL.md'), entry: join(skill, 'scripts', 'run.mjs') };
 }
@@ -115,7 +118,7 @@ test('host preflight parses every .mjs, including modules unreachable from the e
 test('host preflight never runs skill code', t => {
   const { root, entry, skill } = copySkill(t);
   writeFileSync(entry, "import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('../ran', import.meta.url), 'ran');");
-  assert.equal(errors(root), '');
+  assert.equal(errors(root), 'SHA-256 mismatch: scripts/run.mjs');
   assert.equal(existsSync(join(skill, 'ran')), false);
 });
 
@@ -163,12 +166,12 @@ test('installed check reports a documentation-only import, missing signer, stale
   assert.equal(run.status, 0, run.stdout + run.stderr);
   assert.match(run.stdout, /PASS biq-risk-window.*installed copy/);
   rmSync(join(installed, 'scripts/signer.mjs'));
-  writeFileSync(join(installed, 'scripts/client.mjs'), 'stale');
+  writeFileSync(join(installed, 'scripts/run.mjs'), 'stale');
   writeFileSync(join(installed, 'scripts/obsolete.mjs'), '');
   run = validate();
   assert.equal(run.status, 1);
   assert.match(run.stdout, /missing scripts\/signer.mjs/);
-  assert.match(run.stdout, /content differs: scripts\/client.mjs/);
+  assert.match(run.stdout, /content differs: scripts\/run\.mjs/);
   assert.match(run.stdout, /unexpected installed file: scripts\/obsolete.mjs/);
 });
 
@@ -182,17 +185,21 @@ for (const name of ['biq-quote-check', 'biq-risk-window', 'biq-event-window']) {
     mkdirSync(cwd);
     cpSync(join(source, 'SKILL.md'), join(cwd, 'SKILL.md'));
     const doc = readFileSync(join(cwd, 'SKILL.md'), 'utf8');
-    const check = /^node -e '(.+)'$/m.exec(doc)[1];
+    const check = importCheck(doc);
     const missing = runNode(['-e', check], { cwd });
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /^INCOMPLETE /);
     const files = readdirSync(join(source, 'scripts')).sort();
-    assert.deepEqual(missing.stderr.trim().split(' ').slice(1).sort(), files);
+    assert.deepEqual(missing.stderr.trim().split(' ').slice(1).sort(), files.map(file => 'scripts/' + file));
     cpSync(join(source, 'scripts'), join(cwd, 'scripts'), { recursive: true });
     const complete = runNode(['-e', check], { cwd });
     assert.equal(complete.status, 0, complete.stderr);
-    assert.equal(complete.stdout.trim(), 'FILES_OK ' + files.length);
-    assert.ok(doc.includes('`' + complete.stdout.trim() + '`'));
+    const [header, ...lines] = complete.stdout.trim().split('\n');
+    assert.equal(header, ['FILES_OK', files.length, name, release.version].join(' '));
+    assert.ok(doc.includes('`' + header + '`'));
+    assert.deepEqual(lines, Object.entries(release.skills[name]).map(([path, hash]) => 'SHA-256 ' + hash + ' ' + path));
+    assert.equal(lines.length, files.length + 1);
+    rmSync(join(cwd, 'SKILL.md')); // Runtime needs only the verified scripts and pinned packages.
     const [, input, flags] = /^(?:printf '%s\\n' '([^']+)' \| )?node scripts\/run\.mjs (.+ --json)$/m.exec(doc);
     assert.doesNotMatch(flags, /--pay|--live/);
     const smoke = runNode(['scripts/run.mjs', ...flags.split(' ')], { cwd, input });
@@ -207,6 +214,73 @@ for (const name of ['biq-quote-check', 'biq-risk-window', 'biq-event-window']) {
       assert.equal(result.paymentStatus, 'no_new_payment');
       if (name === 'biq-risk-window') assert.equal(result.digest.refresh.decision, 'reuse');
       else assert.equal(result.decision, 'review_timed_event');
+    }
+  });
+}
+
+test('host preflight rejects a stale manifest and a source change under the same name', t => {
+  const { root, entry } = copySkill(t);
+  const path = join(root, 'host-manifest.json');
+  writeFileSync(path, JSON.stringify({ ...release, version: 'old' }));
+  assert.match(errors(root), /version or digest format mismatch/);
+  writeFileSync(path, JSON.stringify(release));
+  assert.equal(errors(root), '');
+  writeFileSync(entry, readFileSync(entry, 'utf8').replace(release.version, '2026.12.13-rc.0'));
+  assert.equal(errors(root), 'SHA-256 mismatch: scripts/run.mjs');
+  rmSync(path);
+  assert.match(errors(root), /host-manifest/);
+});
+
+test('an unexpected or symlinked scripts directory cannot pass local readback', t => {
+  const { root, doc, skill } = copySkill(t);
+  const check = importCheck(readFileSync(doc, 'utf8'));
+  const scripts = join(skill, 'scripts');
+  const run = () => runNode(['-e', check], { cwd: skill });
+  cpSync(scripts, join(root, 'outside'), { recursive: true });
+  writeFileSync(join(scripts, 'obsolete.mjs'), 'old');
+  const extra = run();
+  assert.equal(extra.status, 1);
+  assert.match(extra.stderr, /UNEXPECTED scripts\/obsolete.mjs/);
+  rmSync(scripts, { recursive: true });
+  symlinkSync(join(root, 'outside'), scripts);
+  const link = run();
+  assert.equal(link.status, 1);
+  assert.match(link.stderr, /^INCOMPLETE .*scripts\/run.mjs/);
+});
+
+for (const name of ['biq-risk-window', 'biq-quote-check', 'biq-event-window']) {
+  test(name + ' detects same-size drift of each file, including the instructions', t => {
+    const cwd = mkdtempSync(join(tmpdir(), 'biq-drift-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    cpSync(join(repo, 'skills', name), cwd, { recursive: true });
+    const check = importCheck(readFileSync(join(cwd, 'SKILL.md'), 'utf8'));
+    for (const file of Object.keys(release.skills[name])) {
+      const path = join(cwd, file);
+      const saved = readFileSync(path);
+      const edited = Buffer.from(saved);
+      edited[0] ^= 1;
+      writeFileSync(path, edited);
+      const result = runNode(['-e', check], { cwd });
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, '');
+      assert.ok(result.stderr.startsWith('DRIFT ' + file + ' '), result.stderr);
+      writeFileSync(path, saved);
+    }
+  });
+
+  test(name + ' refuses one missing or empty companion before importing any code', t => {
+    const cwd = mkdtempSync(join(tmpdir(), 'biq-absent-'));
+    t.after(() => rmSync(cwd, { recursive: true, force: true }));
+    cpSync(join(repo, 'skills', name), cwd, { recursive: true });
+    const check = importCheck(readFileSync(join(cwd, 'SKILL.md'), 'utf8'));
+    const companion = { 'biq-risk-window': 'signer.mjs', 'biq-quote-check': 'quotes.json', 'biq-event-window': 'events.mjs' }[name];
+    const file = join(cwd, 'scripts', companion);
+    for (const change of [() => truncateSync(file, 0), () => rmSync(file)]) {
+      change();
+      const result = runNode(['-e', check], { cwd });
+      assert.equal(result.status, 1);
+      assert.equal(result.stdout, '');
+      assert.equal(result.stderr.trim(), 'INCOMPLETE scripts/' + companion);
     }
   });
 }
@@ -235,7 +309,7 @@ test('host preflight distinguishes literal dynamic imports from examples and com
     "obj.import(path);",
     "await import(/* local */ './events.mjs' /* literal */);",
   ].join('\n'));
-  assert.equal(errors(root), '');
+  assert.equal(errors(root), 'SHA-256 mismatch: scripts/run.mjs');
   writeFileSync(entry, "const path = './events.mjs'; await import(path);");
   assert.match(errors(root), /dynamic import/i);
 });
@@ -247,9 +321,9 @@ test('host byte limits include nested resources and allow equality for each limi
     .filter(stat => stat.isFile()).map(stat => stat.size);
   const maxFileBytes = Math.max(...sizes);
   const maxSkillBytes = sizes.reduce((sum, size) => sum + size, 0);
-  assert.equal(errors(root, { maxFileBytes, maxSkillBytes }), '');
-  assert.match(errors(root, { maxFileBytes: maxFileBytes - 1 }), /notes\.txt/);
-  assert.match(errors(root, { maxSkillBytes: maxSkillBytes - 1 }), /skill|total/i);
+  assert.equal(errors(root, { maxFileBytes, maxSkillBytes }), 'unexpected source file: scripts/notes.txt');
+  assert.match(errors(root, { maxFileBytes: maxFileBytes - 1 }), /notes\.txt exceeds/);
+  assert.match(errors(root, { maxSkillBytes: maxSkillBytes - 1 }), /skill total exceeds/i);
 });
 
 test('SKILL.md and references have tighter limits than other resources', t => {

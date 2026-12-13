@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { decodePaymentSignatureHeader, encodePaymentRequiredHeader, encodePaymentResponseHeader } from '@x402/core/http';
-import { BASE_NETWORK, BASE_PAY_TO, BASE_USDC, RESOURCES } from '../skills/biq-risk-window/scripts/catalog.mjs';
-import { createBlockchainIqClient } from '../skills/biq-risk-window/scripts/client.mjs';
+import { BASE_NETWORK, BASE_PAY_TO, BASE_USDC, RESOURCES, createBlockchainIqClient } from '../skills/biq-risk-window/scripts/signer.mjs';
 import { riskCli, runRisk } from '../skills/biq-risk-window/scripts/run.mjs';
 
 const resource = RESOURCES.marketBrief;
