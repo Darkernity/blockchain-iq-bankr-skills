@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+export const SKILL_VERSION = '2026.12.13-rc.1';
 import { DAY_MS, instant, mergeEvents, readSnapshot, refreshDecision, trackedCoins } from './events.mjs';
 import { cli, isMain, jsonInput, problem } from './io.mjs';
 import { calendarSchema } from './schemas.mjs';
