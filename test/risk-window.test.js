@@ -19,8 +19,13 @@ test('digest ranks absolute moves, breaks ties by symbol and reports opposite tr
   ]);
   assert.deepEqual(digest.riskFlags, ['Thin weekend liquidity.', 'Cross-market divergence.']);
   assert.equal(digest.disclaimer, brief.disclaimer);
-  assert.ok(digest.whatToWatch.some(note => note.includes('BTC had the largest 24h move (+5.5%)')));
+  assert.equal(digest.whatToWatch[0], '24h moves shown | BTC +5.5%, ETH -5.5%');
   assert.ok(digest.whatToWatch.some(note => note.includes('Fed press briefing')));
+});
+
+test('a single observed coin shows its values without claiming leadership over unobserved coins', () => {
+  const digest = composeRiskWindowBrief({ brief: { coins: [brief.data.coins[1]] }, asOf });
+  assert.deepEqual(digest.whatToWatch.slice(0, 2), ['24h moves shown | BTC +5.5%', '7d moves shown | BTC +4%']);
 });
 
 test('digest de-duplicates events and includes the exact 48-hour and 7-day boundaries', () => {

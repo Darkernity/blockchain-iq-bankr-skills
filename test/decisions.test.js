@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import { encodePaymentRequiredHeader } from '@x402/core/http';
 import { runEvents } from '../skills/biq-event-window/scripts/run.mjs';
@@ -7,7 +9,7 @@ import { runQuote } from '../skills/biq-quote-check/scripts/run.mjs';
 import { runRisk } from '../skills/biq-risk-window/scripts/run.mjs';
 
 const brief = JSON.parse(readFileSync(new URL('./fixtures/brief.json', import.meta.url)));
-const saved = JSON.parse(readFileSync(new URL('../skills/biq-quote-check/fixtures/quotes.json', import.meta.url)));
+const saved = JSON.parse(readFileSync(new URL('../skills/biq-quote-check/scripts/quotes.json', import.meta.url)));
 const localOnly = {
   readPrivateKey: () => assert.fail('Unexpected access to signer configuration.'),
   fetchImpl: () => assert.fail('Unexpected network request.'),
@@ -55,6 +57,57 @@ test('exclusive cutoff, exact start and lower-importance releases change the hol
   assert.deepEqual(starting.timed, [{ at: '2026-12-11T12:30:00.000Z', title: 'Fed press briefing' }]);
   const lower = await runEvents({ from: '2026-12-11T14:00:00Z', to: '2026-12-11T14:01:00Z' }, input);
   assert.equal(lower.decision, 'no_listed_event');
+});
+
+test('a covered PPI schedule can outlast the market data even if a saved digest claims reuse', async () => {
+  const result = await runRisk({ fixture: true }, localOnly);
+  result.digest.refresh.refreshAt = '2099-01-01T00:00:00Z';
+  const hold = await runEvents({ from: '2026-10-10T12:15:00Z', to: '2026-10-10T12:45:00Z' }, asInput(result));
+  assert.equal(hold.coverage.status, 'covered');
+  assert.equal(hold.decision, 'review_timed_event');
+  assert.deepEqual(hold.market, { decision: 'refresh_at_start', refreshAt: '2026-10-10T08:10:24.000Z', reason: 'max_age' });
+  assert.equal(hold.paymentStatus, 'no_new_payment');
+});
+
+test('market refresh at a release respects both edges of a half-open hold', async () => {
+  const from = '2026-12-11T12:00:00Z';
+  const cutoff = '2026-12-11T12:30:00.000Z';
+  const after = '2026-12-11T12:30:00.001Z';
+  for (const [left, right, decision] of [
+    [from, cutoff, 'reuse_through_window'],
+    [from, after, 'refresh_during_window'],
+    [cutoff, after, 'refresh_at_start'],
+  ]) {
+    const hold = await runEvents({ from: left, to: right }, asInput(brief));
+    assert.deepEqual(hold.market, { decision, refreshAt: cutoff, reason: 'high_importance_event' });
+  }
+});
+
+test('only the first observation of a tracked symbol contributes market data and measured zero counts', async () => {
+  const hold = { from: '2026-12-11T12:00:00Z', to: '2026-12-11T12:15:00Z' };
+  const blank = brief.data.coins[3];
+  const measured = { ...blank, symbol: ' xRp ', change24h: 0 };
+  for (const coins of [[], [blank], [{ ...measured, symbol: 'DOGE' }], [blank, measured]]) {
+    const result = await runEvents(hold, asInput({ data: { ...brief.data, coins } }));
+    assert.deepEqual(result.market, { decision: 'unknown', refreshAt: null, reason: 'no_measurements' });
+  }
+  const present = await runEvents(hold, asInput({ data: { ...brief.data, coins: [measured, blank] } }));
+  assert.equal(present.market.decision, 'reuse_through_window');
+});
+
+test('pre-retrieval, uncertain times and partial counts cannot produce a market reuse recommendation', async () => {
+  const hold = { from: '2026-12-11T12:00:00Z', to: '2026-12-11T12:15:00Z' };
+  const saved = await runRisk({ stdin: true, 'as-of': hold.from }, asInput(brief));
+  saved.snapshot.fetchedAt = '2026-12-11T12:00:01Z';
+  const untimed = structuredClone(brief);
+  untimed.data.events[0].time = null;
+  for (const [input, reason] of [[saved, 'before_retrieval'], [untimed, 'verify_event_time'],
+    [{ ...brief, eventCount: 99 }, 'incomplete']]) {
+    const { market } = await runEvents(hold, asInput(input));
+    assert.deepEqual(market, { decision: 'unknown', refreshAt: null, reason });
+  }
+  const calendar = await runEvents(hold, asInput({ data: brief.data.events }));
+  assert.equal(calendar.market, null);
 });
 
 test('a calendar entry on a DST fold stays unconfirmed through Eastern midnight and cannot create an all-clear', async () => {
@@ -126,6 +179,22 @@ test('preflight uses two pinned unsigned GETs, compares the captured quote and c
   assert.equal(result.decision, 'within_cap');
   await assert.rejects(runQuote({ fixture: true, resource: 'calendar', cap: '0.029999' }, localOnly),
     error => error.code === 'PRICE_ABOVE_CAP' && error.quote.mode === 'fixture' && !error.quote.signed);
+});
+
+test('without the JSON capture a live quote still uses the unsigned wire and replay never falls back to it', async t => {
+  const root = mkdtempSync(join(import.meta.dirname, '../node_modules/.biq-quote-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const source = join(import.meta.dirname, '../skills/biq-quote-check/scripts');
+  cpSync(source, root, { recursive: true, filter: path => !path.endsWith('quotes.json') });
+  const { runQuote } = await import(pathToFileURL(join(root, 'run.mjs')));
+  await assert.rejects(runQuote({ fixture: true }, localOnly), { code: 'FIXTURE_UNAVAILABLE' });
+  const wire = quoteWire(saved.catalog, saved.challenges.brief);
+  const quote = await runQuote({ live: true, resource: 'brief', cap: '0.01' }, wire);
+  assert.equal(quote.decision, 'within_cap');
+  assert.equal(quote.signed, false);
+  assert.equal(quote.headroomAtomic, '0');
+  assert.equal(wire.calls.length, 2);
+  assert.ok(wire.calls.every(call => call.headers['PAYMENT-SIGNATURE'] === undefined));
 });
 
 test('a catalog-supplied path, duplicate entry or different Base recipient cannot redirect the unsigned probe', async () => {

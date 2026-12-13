@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { runNode } from '../scripts/cli-test-helper.mjs';
 
 const root = new URL('../', import.meta.url);
 const skills = new URL('skills/', root);
@@ -13,7 +12,7 @@ const entries = new Map([['risk', 'biq-risk-window'], ['events', 'biq-event-wind
 function command(name, args, input) {
   const path = fileURLToPath(new URL(entries.get(name) + '/scripts/run.mjs', skills));
   // No inherited env and a different cwd. Relative fixture paths must resolve from the skill.
-  const result = spawnSync(process.execPath, [path, ...args], { cwd: tmpdir(), env: {}, input, encoding: 'utf8', timeout: 25_000 });
+  const result = runNode([path, ...args], { input });
   assert.ifError(result.error);
   return result;
 }
@@ -55,7 +54,7 @@ test('each Bankr folder declares its own executable and exact SDK requirements; 
 });
 
 test('portable copies use identical guards, response schemas, clock rules and argument parsing', () => {
-  const files = { 'biq-quote-check': ['payment', 'catalog', 'http', 'io'], 'biq-event-window': ['events', 'schemas', 'snapshot', 'io'] };
+  const files = { 'biq-quote-check': ['payment', 'catalog', 'http', 'io'], 'biq-event-window': ['events', 'schemas', 'io'] };
   for (const [slug, modules] of Object.entries(files)) {
     for (const name of modules) {
       const source = readFileSync(new URL('biq-risk-window/scripts/' + name + '.mjs', skills));

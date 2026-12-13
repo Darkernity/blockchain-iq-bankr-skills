@@ -8,7 +8,7 @@ import { riskCli, runRisk } from '../skills/biq-risk-window/scripts/run.mjs';
 
 const resource = RESOURCES.marketBrief;
 const brief = JSON.parse(readFileSync(new URL('./fixtures/brief.json', import.meta.url)));
-const captured = JSON.parse(readFileSync(new URL('../skills/biq-quote-check/fixtures/quotes.json', import.meta.url)));
+const captured = JSON.parse(readFileSync(new URL('../skills/biq-quote-check/scripts/quotes.json', import.meta.url)));
 // Protocol test double only. No private key, cryptographic signature or transaction.
 const mockReceipt = { success: true, network: BASE_NETWORK, transaction: '0x' + 'ab'.repeat(32) };
 const noKey = () => assert.fail('This path must not read signer configuration.');
