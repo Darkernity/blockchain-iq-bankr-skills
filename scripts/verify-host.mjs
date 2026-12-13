@@ -3,9 +3,10 @@ import { isBuiltin } from 'node:module';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SourceTextModule } from 'node:vm';
+import { checkRelease, resources, version } from './host-manifest.mjs';
 
 const entry = 'scripts/run.mjs';
-const requiredSkills = ['biq-event-window', 'biq-quote-check', 'biq-risk-window'];
+const requiredSkills = Object.keys(resources);
 const pin = /^((?:@[a-z0-9][\w.-]*\/)?[a-z0-9][\w.-]*)@((?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2})$/;
 
 // Read the subset authored here: two-space mappings, strings and inline lists.
@@ -241,6 +242,7 @@ export function verifyHost(root, limits = {}, installed) {
     try {
       if (!lstatSync(dir).isDirectory()) throw new Error('skill folder must not be a symlink');
       const files = checkSkill(dir, name, manifest, limits, errors);
+      checkRelease(root, dir, name, files, errors);
       if (installed) compareInstalled(dir, installed, files, limits, errors);
       const bytes = [...files.values()].reduce((n, item) => n + item.bytes, 0);
       return { name, errors, files: files.size, bytes };
@@ -259,7 +261,7 @@ if (process.argv[1] && resolve(process.argv[1]) === import.meta.filename) {
     }
     const installed = args.length ? resolve(args[1]) : undefined;
     for (const { name, errors, files, bytes } of verifyHost(process.cwd(), {}, installed)) {
-      const footprint = files ? ' | source ' + files + ' files, ' + bytes + ' bytes' : '';
+      const footprint = files ? ' | source ' + files + ' files, ' + bytes + ' bytes | ' + version : '';
       console.log((errors.length ? 'FAIL ' : 'PASS ') + name + footprint + (installed ? ' | installed copy' : ''));
       for (const error of errors) console.log('  - ' + error);
       if (errors.length) process.exitCode = 1;
