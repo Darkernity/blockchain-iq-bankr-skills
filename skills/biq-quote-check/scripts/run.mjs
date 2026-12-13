@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+export const SKILL_VERSION = '2026.12.13-rc.1';
 import { readFile } from 'node:fs/promises';
 import { API_ROOT, BASE_NETWORK, BASE_PAY_TO, BASE_USDC, RESOURCES, usdToAtomic } from './catalog.mjs';
 import { decodeChallenge, discardBody, request } from './http.mjs';
