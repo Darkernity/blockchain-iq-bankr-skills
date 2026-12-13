@@ -11,13 +11,43 @@ metadata:
 
 # Check a holding window
 
-After import, run this offline check from the skill directory with Node 22+. It works even if only `SKILL.md` arrived.
+Source version `2026.12.13-rc.1` · 5 files including this document and 4 files in `scripts/`.
+
+From the skill directory, use Node 22+ and the **first block from the trusted release**. It checks the files without importing them or installing packages.
 
 ```sh
-node -e 'const fs=require("node:fs"), files="events.mjs io.mjs run.mjs schemas.mjs".split(" "); const missing=files.filter(p=>{const s=fs.lstatSync("scripts/"+p,{throwIfNoEntry:false});return !s?.isFile() || !s.size}); if(missing.length){console.error("INCOMPLETE",...missing);process.exit(1)} console.log("FILES_OK",files.length)'
+node -e '
+const fs = require("node:fs"), { createHash } = require("node:crypto");
+const sha = data => createHash("sha256").update(data).digest("base64");
+const expected = {
+  "scripts/events.mjs": "guDBPUsvfI+QklSjyqNQYA2dk0s4nmyEpREmdgDCQHY=",
+  "scripts/io.mjs": "8nEuie7+CG282D0fkEmCk1FnJhVVF0evQgqdIGUpVZk=",
+  "scripts/run.mjs": "+wp8nMgKXt7NxOs7tQ6jCMl76PlHsx+fE7O6+qAsBZY=",
+  "scripts/schemas.mjs": "rB6TGm3px4ju4qz85z16ggEzocYhy38OA0PjwQ9N+Ao="
+};
+const self = "zIE/RJpPOwcoejTUalZdxBms5qiELO2Bo73LVfzu0d8=";
+const directory = fs.lstatSync("scripts", {throwIfNoEntry:false})?.isDirectory();
+const missing = [], actual = {};
+for (const path of ["SKILL.md", ...Object.keys(expected)]) {
+  const doc = path === "SKILL.md";
+  const file = (doc || directory) && fs.lstatSync(path, {throwIfNoEntry:false});
+  if (!file || !file.isFile() || !file.size) { missing.push(path); continue; }
+  const data = fs.readFileSync(path);
+  actual[path] = sha(data);
+  const checked = doc ? sha(Buffer.from(data.toString("latin1").replace(self, "@SELF@"), "latin1")) : actual[path];
+  if (checked !== (doc ? self : expected[path])) { console.error("DRIFT", path, actual[path]); process.exitCode = 1; }
+}
+if (missing.length) { console.error("INCOMPLETE", ...missing); process.exitCode = 1; }
+if (directory) for (const file of fs.readdirSync("scripts")) {
+  if (!Object.hasOwn(expected, "scripts/"+file)) { console.error("UNEXPECTED", "scripts/"+file); process.exitCode = 1; }
+}
+if (process.exitCode) process.exit(1);
+console.log("FILES_OK", Object.keys(expected).length, "biq-event-window", "2026.12.13-rc.1");
+for (const [path, hash] of Object.entries(actual)) console.log("SHA-256", hash, path);
+'
 ```
 
-Expect `FILES_OK 4`. On `INCOMPLETE`, stop and report the missing files. Only after that check passes, run the offline smoke test.
+Expect `FILES_OK 4 biq-event-window 2026.12.13-rc.1` and 5 SHA-256 lines (Base64). Compare every path and digest with the release’s `host-manifest.json`. Stop on `INCOMPLETE`, `DRIFT`, `UNEXPECTED`, a mismatch or any error. Only then run the offline example.
 
 ```sh
 printf '%s\n' '{"data":{"asOf":"2026-10-10T12:00:00Z","coins":[],"events":[{"date":"2026-10-10","time":"08:30","title":"PPI","importance":3}]}}' | node scripts/run.mjs --from 2026-10-10T12:15:00Z --to 2026-10-10T12:45:00Z --json
