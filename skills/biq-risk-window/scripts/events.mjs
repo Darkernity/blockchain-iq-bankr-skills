@@ -1,3 +1,54 @@
+import { z } from 'zod';
+import { problem } from './io.mjs';
+import { briefSchema } from './schemas.mjs';
+
+const timestamp = z.iso.datetime({ offset: true });
+const header = z.object({
+  kind: z.literal('biq-brief/v1'),
+  origin: z.enum(['catalog_fixture', 'live', 'supplied']),
+  fetchedAt: timestamp.nullable(),
+  brief: briefSchema,
+});
+
+export function instant(value, flag) {
+  if (!timestamp.safeParse(value).success || !Number.isFinite(Date.parse(value))) {
+    throw problem('INVALID_TIME', 'Give ' + flag + ' an ISO date and time with Z or a numeric UTC offset.');
+  }
+  return new Date(value).toISOString();
+}
+
+export function snapshotOf(brief, origin, fetchedAt = null) {
+  if (!briefSchema.safeParse(brief).success) {
+    throw problem('INVALID_BRIEF', 'Expected a BIQ brief envelope with data.coins and data.events. Save the --json result.');
+  }
+  return { kind: 'biq-brief/v1', origin, fetchedAt, brief };
+}
+
+export function readSnapshot(input) {
+  if (input && Object.hasOwn(input, 'snapshot')) {
+    if (!header.safeParse(input.snapshot).success) {
+      throw problem('INVALID_SNAPSHOT', 'Use the complete JSON result from risk, including its original snapshot.');
+    }
+    const { brief, origin, fetchedAt } = input.snapshot;
+    return snapshotOf(brief, origin, fetchedAt);
+  }
+  return snapshotOf(input, 'supplied');
+}
+
+const MARKET_SYMBOLS = new Set(['BTC', 'ETH', 'SOL', 'XRP']);
+
+export function trackedCoins(collection) {
+  if (!collection || typeof collection !== 'object') return new Map();
+  const markets = new Map();
+  for (const [key, row] of Object.entries(collection)) {
+    if (!row || typeof row !== 'object') continue;
+    const symbol = String(row.symbol ?? row.ticker ?? key).trim().toUpperCase();
+    if (!MARKET_SYMBOLS.has(symbol) || markets.has(symbol)) continue;
+    markets.set(symbol, row);
+  }
+  return markets;
+}
+
 export const DAY_MS = 24 * 60 * 60 * 1_000;
 const EASTERN_OFFSET = new Intl.DateTimeFormat('en-US', {
   timeZone: 'America/New_York', timeZoneName: 'longOffset',
@@ -75,4 +126,21 @@ export function timestampMs(value) {
   if (value instanceof Date) return value.getTime();
   const parsed = parseDate(value);
   return parsed && !parsed.dateOnly ? parsed.time : NaN;
+}
+
+const MAX_BRIEF_AGE_MS = 60 * 60 * 1_000;
+
+export function refreshDecision(events, snapshotMs, asOfMs) {
+  if (!Number.isFinite(snapshotMs)) {
+    return { decision: 'refresh_warranted', refreshAt: null, reason: 'snapshot_time_unknown' };
+  }
+  const maxAgeAt = snapshotMs + MAX_BRIEF_AGE_MS;
+  const next = events.find(event => event.endsAt === undefined && event.time > snapshotMs && event.time <= maxAgeAt);
+  const refreshAt = next?.time ?? maxAgeAt;
+  return {
+    decision: asOfMs < refreshAt ? 'reuse' : 'refresh_warranted',
+    refreshAt: new Date(refreshAt).toISOString(),
+    reason: next ? 'high_importance_event' : 'max_age',
+    ...(next ? { event: { title: next.title, at: next.at } } : {}),
+  };
 }

@@ -1,7 +1,5 @@
-import { DAY_MS, compareText, mergeEvents, timestampMs } from './events.mjs';
+import { DAY_MS, compareText, mergeEvents, refreshDecision, timestampMs, trackedCoins } from './events.mjs';
 
-const MAX_BRIEF_AGE_MS = 60 * 60 * 1_000;
-const MARKET_SYMBOLS = new Set(['BTC', 'ETH', 'SOL', 'XRP']);
 const DEFAULT_DISCLAIMER = 'Market data and analysis, not investment advice.';
 function payload(response) {
   return response?.data ?? response;
@@ -29,23 +27,17 @@ function changeFor(row, fields, window) {
 function marketRows(data) {
   const market = data?.market ?? data?.markets;
   const collection = data?.coins ?? data?.assets ?? market?.assets ?? market?.coins ?? market?.prices ?? market ?? data?.prices ?? data;
-  if (!collection || typeof collection !== 'object') return [];
-  const markets = new Map();
-  for (const [key, row] of Object.entries(collection)) {
-    if (!row || typeof row !== 'object') continue;
-    const symbol = String(row.symbol ?? row.ticker ?? key).trim().toUpperCase();
-    if (!MARKET_SYMBOLS.has(symbol) || markets.has(symbol)) continue;
+  return Array.from(trackedCoins(collection), ([symbol, row]) => {
     const fields = Object.fromEntries(Object.entries(row).map(([name, value]) => [name.replace(/[_-]/g, '').toLowerCase(), value]));
-    markets.set(symbol, {
+    return {
       symbol,
       price: Object.hasOwn(row, 'price') ? row.price : row.priceUsd,
       marketCapRank: Object.hasOwn(row, 'marketCapRank') ? row.marketCapRank : row.rank,
       change24hPct: changeFor(row, fields, '24h'),
       change7dPct: changeFor(row, fields, '7d'),
       change30dPct: changeFor(row, fields, '30d'),
-    });
-  }
-  return [...markets.values()];
+    };
+  });
 }
 
 function missingCoinFields(rows) {
@@ -94,21 +86,6 @@ function isoOrNull(time) {
   return Number.isFinite(time) ? new Date(time).toISOString() : null;
 }
 
-function refreshDecision(events, snapshotMs, asOfMs) {
-  if (!Number.isFinite(snapshotMs)) {
-    return { decision: 'refresh_warranted', refreshAt: null, reason: 'snapshot_time_unknown' };
-  }
-  const maxAgeAt = snapshotMs + MAX_BRIEF_AGE_MS;
-  const next = events.find(event => event.endsAt === undefined && event.time > snapshotMs && event.time <= maxAgeAt);
-  const refreshAt = next?.time ?? maxAgeAt;
-  return {
-    decision: asOfMs < refreshAt ? 'reuse' : 'refresh_warranted',
-    refreshAt: new Date(refreshAt).toISOString(),
-    reason: next ? 'high_importance_event' : 'max_age',
-    ...(next ? { event: { title: next.title, at: next.at } } : {}),
-  };
-}
-
 function signedPercent(value) {
   return `${value > 0 ? '+' : ''}${value}%`;
 }
@@ -116,8 +93,8 @@ function signedPercent(value) {
 function watchList(movers, divergences, events, riskFlags) {
   const notes = [];
   for (const window of ['24h', '7d']) {
-    const leading = movers[window][0];
-    if (leading) notes.push(`${leading.symbol} had the largest ${window} move (${signedPercent(leading.changePct)}).`);
+    const shown = movers[window].map(row => row.symbol + ' ' + signedPercent(row.changePct));
+    if (shown.length) notes.push(window + ' moves shown | ' + shown.join(', '));
   }
   const divergence = divergences[0];
   if (divergence) {

@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-import { readFile } from 'node:fs/promises';
 import { RESOURCES, usdToAtomic } from './catalog.mjs';
 import { createBlockchainIqClient } from './client.mjs';
 import { cli, isMain, jsonInput, problem } from './io.mjs';
 import { formatUsd } from './payment.mjs';
 import { composeRiskWindowBrief } from './risk-window.mjs';
-import { instant, readSnapshot, snapshotOf } from './snapshot.mjs';
+import { instant, readSnapshot, snapshotOf } from './events.mjs';
 
 const usage = [
   'biq-risk-window — rank market moves and decide when to refresh one brief.',
@@ -50,7 +49,41 @@ export async function runRisk(flags, {
     payment = result.payment;
     mode = 'live';
   } else if (flags.fixture) {
-    const fixture = JSON.parse(await readFile(new URL('../fixtures/brief.json', import.meta.url), 'utf8'));
+    // BIQ catalog example, kept here for scripts-only imports.
+    const fixture = {
+      "source": "Blockchain IQ",
+      "disclaimer": "Market data and analysis, not investment advice.",
+      "terms": "https://www.blockchainiq.co/terms",
+      "flagCount": 1,
+      "eventCount": 1,
+      "data": {
+        "asOf": "2026-10-10T07:10:24.000Z",
+        "coins": [
+          {
+            "coinId": "bitcoin",
+            "symbol": "btc",
+            "price": 82655,
+            "change24h": 0.21,
+            "change7d": -4.1,
+            "change30d": -8.7,
+            "marketCapRank": 1,
+            "priceSource": "biq"
+          }
+        ],
+        "events": [
+          {
+            "date": "2026-10-10",
+            "time": "08:30",
+            "title": "Producer Price Index (PPI)",
+            "category": "Macro",
+            "importance": 3
+          }
+        ],
+        "flags": [
+          "1 high-importance event in the next 48h: Producer Price Index (PPI) (2026-10-10 08:30 ET)"
+        ]
+      }
+    };
     snapshot = snapshotOf(fixture, 'catalog_fixture');
     evaluatedAt = at ?? fixture.data.asOf;
     mode = 'fixture';
