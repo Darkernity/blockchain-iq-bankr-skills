@@ -10,7 +10,8 @@
     "events": "node skills/biq-event-window/scripts/run.mjs",
     "quote": "node skills/biq-quote-check/scripts/run.mjs",
     "demo": "node scripts/demo.mjs",
-    "test": "node --test --test-concurrency=1",
+    "test": "node --experimental-vm-modules --test --test-concurrency=1",
+    "verify:host": "node --experimental-vm-modules --disable-warning=ExperimentalWarning scripts/verify-host.mjs",
     "scan:secrets": "node scripts/scan-secrets.js"
   },
   "license": "MIT",
