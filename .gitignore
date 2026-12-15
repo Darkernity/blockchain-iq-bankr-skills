@@ -1,5 +1,8 @@
 node_modules/
-.env
-.env.*
-!.env.example
-/brief.json
+.env*
+.npm/
+*.log
+.right-call/
+*.pem
+*.key
+.DS_Store

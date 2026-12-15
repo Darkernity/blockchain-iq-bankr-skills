@@ -1,0 +1,60 @@
+[
+  {
+    "slug": "biq-open",
+    "bound": [
+      "open"
+    ],
+    "label": "Check market flags before the open",
+    "prompt": "Are there flags around the open?",
+    "focus": "Show the largest 24h move, the next timed release and the flags. Flag missing prices. Never present the result as trade approval."
+  },
+  {
+    "slug": "biq-events",
+    "bound": [
+      "events",
+      "window"
+    ],
+    "label": "Find sourced events over a chosen interval",
+    "prompt": "Which official events land in the next seven days?",
+    "focus": "Use events for dates and sources. Use window only for a server-bounded count. Keep tentative times and distinguish Eastern time from UTC."
+  },
+  {
+    "slug": "biq-controls",
+    "bound": [
+      "controls",
+      "state"
+    ],
+    "label": "Trace issuer controls or check the reported token state",
+    "prompt": "Did Circle change a minter or blacklist an address?",
+    "focus": "Use controls for the event log and state for a pause snapshot. Return gaps and pagination. No second purchase, peg conclusion or Solana coverage claim."
+  },
+  {
+    "slug": "biq-research",
+    "bound": [
+      "library",
+      "research"
+    ],
+    "label": "Discover a coin article for free or inspect one thesis",
+    "prompt": "Is there a Solana research note and when was it updated?",
+    "focus": "Start with library --coin sol for metadata. Only use research --coin sol for article contents. State the age of figures separately."
+  },
+  {
+    "slug": "biq-chain",
+    "bound": [
+      "sample",
+      "pulse"
+    ],
+    "label": "Read a BTC activity sample or weekly changes for one chain",
+    "prompt": "How did Solana network activity change over a week?",
+    "focus": "Use sample for a single BTC day. Request pulse --chain sol for weekly changes. Identify the latest observation dates before comparing metrics."
+  },
+  {
+    "slug": "biq-sellers",
+    "bound": [
+      "sellers"
+    ],
+    "label": "Find a payee in the free x402 conformance roster",
+    "prompt": "Is this seller listed in the current BIQ index?",
+    "focus": "Use --seller with a public address. Never request a seller URL. Report network and grade as handshake evidence only. Unlisted means unknown."
+  }
+]

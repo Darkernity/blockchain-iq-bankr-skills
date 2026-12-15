@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "slug": "biq-events",
+  "provider": "BIQ Right Call",
+  "providerUrl": "https://www.blockchainiq.co/agents",
+  "logo": "logo.svg",
+  "demo": {
+    "title": "Find sourced events over a chosen interval",
+    "language": "bash",
+    "code": "node scripts/run.mjs --recipe events"
+  },
+  "setup": [
+    "Use a complete skill folder on Node 20.0.0 or later.",
+    "Run node scripts/run.mjs --check."
+  ],
+  "install": {
+    "type": "external",
+    "provider": "BIQ Right Call",
+    "command": "node tools/export.mjs biq-events",
+    "reference": null
+  }
+}

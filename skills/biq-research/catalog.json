@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "slug": "biq-research",
+  "provider": "BIQ Right Call",
+  "providerUrl": "https://www.blockchainiq.co/agents",
+  "logo": "logo.svg",
+  "demo": {
+    "title": "Discover a coin article for free or inspect one thesis",
+    "language": "bash",
+    "code": "node scripts/run.mjs --recipe library --coin sol"
+  },
+  "setup": [
+    "Use a complete skill folder on Node 20.0.0 or later.",
+    "Run node scripts/run.mjs --check."
+  ],
+  "install": {
+    "type": "external",
+    "provider": "BIQ Right Call",
+    "command": "node tools/export.mjs biq-research",
+    "reference": null
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "slug": "biq-sellers",
+  "provider": "BIQ Right Call",
+  "providerUrl": "https://www.blockchainiq.co/agents",
+  "logo": "logo.svg",
+  "demo": {
+    "title": "Find a payee in the free x402 conformance roster",
+    "language": "bash",
+    "code": "node scripts/run.mjs --recipe sellers"
+  },
+  "setup": [
+    "Use a complete skill folder on Node 20.0.0 or later.",
+    "Run node scripts/run.mjs --check."
+  ],
+  "install": {
+    "type": "external",
+    "provider": "BIQ Right Call",
+    "command": "node tools/export.mjs biq-sellers",
+    "reference": null
+  }
+}

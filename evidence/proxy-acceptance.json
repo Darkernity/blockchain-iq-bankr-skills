@@ -1,0 +1,86 @@
+{
+  "startedUTC": "2026-12-15T12:03:20+00:00",
+  "environment": "Linux, fresh standalone copy, empty HOME and cache, npm offline. No wallet variables.",
+  "coreDependencies": 0,
+  "nativeDirectDependencies": 3,
+  "coreInstallCommand": "npm ci --ignore-scripts --no-audit --no-fund --offline",
+  "testCommand": "npm test",
+  "testOutput": "proxy-tests.txt",
+  "runs": [
+    {
+      "node": "v20.19.2",
+      "npm": "9.2.0",
+      "npmTestWallMs": 2261.4,
+      "tests": 86,
+      "pass": 86,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1637.957513
+    },
+    {
+      "node": "v22.24.0",
+      "npm": "10.9.9",
+      "npmTestWallMs": 1520.1,
+      "tests": 86,
+      "pass": 86,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0,
+      "duration_ms": 1319.376704
+    }
+  ],
+  "coreInstallMs": 437.9,
+  "offlineTransport": "Local HTTP CONNECT and HTTPS servers with in-process streams. TCP loopback listen returned EPERM. Temporary TLS test certificates only.",
+  "benchmark": {
+    "correct": 38,
+    "incorrect": 0,
+    "total": 38,
+    "wrong": []
+  },
+  "replayCommand": "node cli.mjs --capture --recipe controls --json",
+  "processMs": [
+    193.1,
+    187.6,
+    195.1,
+    188.6,
+    196.7
+  ],
+  "medianReplayMs": 193.1,
+  "manifestEntries": 128,
+  "checks": {
+    "cli.mjs": "COMPLETE",
+    "skills/biq-chain/scripts/run.mjs": "COMPLETE",
+    "skills/biq-controls/scripts/run.mjs": "COMPLETE",
+    "skills/biq-events/scripts/run.mjs": "COMPLETE",
+    "skills/biq-open/scripts/run.mjs": "COMPLETE",
+    "skills/biq-research/scripts/run.mjs": "COMPLETE",
+    "skills/biq-sellers/scripts/run.mjs": "COMPLETE"
+  },
+  "directProbe": {
+    "utc": "2026-12-15 12:01",
+    "node": "v20.19.2",
+    "command": "node cli.mjs --recipe open --probe --cap 10000 --json",
+    "proxyConfigured": false,
+    "output": "history/2026-12-15-direct-probe.json",
+    "status": "BLOCKED",
+    "code": "CATALOG_UNAVAILABLE",
+    "spentAtomic": "0",
+    "dnsCheck": "EAI_AGAIN",
+    "sandboxApproval": "approval request failed"
+  },
+  "earlierProbe": "live-probe.json is the earlier 09:51 UTC research run. No new live match in this sandbox.",
+  "liveProxyVerified": false,
+  "payment": {
+    "executed": false,
+    "spentAtomic": "0",
+    "transaction": null
+  },
+  "secretScan": {
+    "files": 161,
+    "findings": 0,
+    "locations": []
+  }
+}

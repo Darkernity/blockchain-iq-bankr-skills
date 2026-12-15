@@ -1,0 +1,15 @@
+{
+  "name": "biq-right-call-bankr-native",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@x402/core": "2.34.0",
+    "@x402/evm": "2.34.0",
+    "viem": "^2.38.0"
+  }
+}

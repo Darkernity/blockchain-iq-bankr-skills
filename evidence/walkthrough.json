@@ -1,0 +1,169 @@
+{
+  "mode": "Offline walkthrough. Clock frozen at catalog review. No payment, key or HTTP request.",
+  "spentAtomic": "0",
+  "quote": {
+    "slot": "Bankr skills",
+    "transport": "Unsigned catalog input via stdin",
+    "catalogSHA256": "0996518919292226d4156ac8a1419b6c13d0e13e2f126bee65f3a8af871972a9",
+    "evidence": {
+      "source": "https://www.blockchainiq.co/api/x402/v1",
+      "retrievedUTC": "2026-12-15",
+      "transport": "Web reader via BIQ contest catalog link, marked crawled today. Projected fields, no HTTP headers."
+    },
+    "executableQuote": false,
+    "status": "QUOTE",
+    "task": {
+      "id": "controls"
+    },
+    "useWhen": "Trace Circle blacklist, admin, pause or upgrade transactions.",
+    "skipWhen": "Today’s live state or Solana contract coverage.",
+    "selected": {
+      "id": "stablecoin-events",
+      "atomic": "20000",
+      "url": "https://www.blockchainiq.co/api/x402/v1/stablecoins/events",
+      "usdc": "0.02"
+    },
+    "capAtomic": "20000",
+    "why": "One control log page identifies transactions and discloses gaps.",
+    "comparison": "Reviewed candidates only. Premium is a quoted difference, never realized savings.",
+    "declined": [
+      {
+        "id": "stablecoins",
+        "atomic": "20000",
+        "why": "Current state omits the full sequence of control transactions.",
+        "premiumAtomic": "0"
+      },
+      {
+        "id": "stablecoin-history",
+        "atomic": "20000",
+        "why": "Daily counts omit the individual control transactions.",
+        "premiumAtomic": "0"
+      },
+      {
+        "id": "brief-pro",
+        "atomic": "500000",
+        "why": "Its macro and market bundle omits the issuer control record.",
+        "premiumAtomic": "480000"
+      }
+    ],
+    "freeOption": {
+      "url": "https://www.blockchainiq.co/api/x402/v1/free/dashboards",
+      "note": "Free charts lack the control log. Check the issuer directly for live status."
+    },
+    "source": "https://www.blockchainiq.co/api/x402/v1",
+    "resources": 63,
+    "freeCount": 9,
+    "payment": {
+      "name": "Base",
+      "network": "eip155:8453",
+      "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "payTo": "0x617dA9383fbA67e86137BC4924b8b7E400fB7C9e",
+      "explorer": "https://basescan.org/tx/"
+    },
+    "observedAt": "2026-12-15T09:35:36.866Z",
+    "quoteExpiresAt": "2026-12-15T09:36:36.866Z",
+    "dataTtlSeconds": 129600,
+    "spentAtomic": "0",
+    "skill": "biq-controls",
+    "files": "COMPLETE"
+  },
+  "freeSample": {
+    "evidence": {
+      "source": "https://www.blockchainiq.co/api/x402/v1/sample",
+      "retrievedUTC": "2026-12-15",
+      "transport": "Web reader marked crawled yesterday. Numeric fields and units only.",
+      "credit": "AWS Public Blockchain Data (Bitcoin) aggregated by Blockchain IQ"
+    },
+    "card": {
+      "task": {
+        "id": "sample"
+      },
+      "source": "https://www.blockchainiq.co/api/x402/v1/sample",
+      "attribution": "Blockchain IQ · Data for research, not investment advice.",
+      "receivedAt": "2026-12-15T09:35:36.866Z",
+      "checkedAt": "2026-12-15T09:35:36.866Z",
+      "spentAtomic": "0",
+      "receipt": null,
+      "data": {
+        "transactions": {
+          "value": 744590,
+          "unit": "count"
+        },
+        "activeAddresses": {
+          "value": 625628,
+          "unit": "count"
+        },
+        "fees": {
+          "value": 2.91304391,
+          "unit": "BTC"
+        }
+      },
+      "basis": "End of sampled BTC day UTC",
+      "asOf": "2026-12-12T23:59:59.999Z",
+      "expiresAt": "2026-12-15T23:59:59.999Z",
+      "next": "Validate units in your parser. No need for a paid test.",
+      "status": "READY",
+      "usable": true
+    }
+  },
+  "simulationOnly": {
+    "before": {
+      "task": {
+        "id": "controls"
+      },
+      "source": "https://www.blockchainiq.co/api/x402/v1/stablecoins/events",
+      "attribution": "Blockchain IQ · Data for research, not investment advice.",
+      "receivedAt": "2026-12-15T09:35:36.866Z",
+      "checkedAt": "2026-12-15T09:35:36.866Z",
+      "spentAtomic": "20000",
+      "receipt": {
+        "status": "SIMULATION_ONLY",
+        "spentAtomic": "20000"
+      },
+      "data": {
+        "from": "2026-12-01",
+        "through": "2026-12-14",
+        "changes": [],
+        "pageCount": 0,
+        "gaps": 1,
+        "morePages": true,
+        "scope": "Covered EVM deployments only"
+      },
+      "basis": "End of last reported UTC day",
+      "asOf": "2026-12-14T23:59:59.999Z",
+      "expiresAt": "2026-12-16T11:59:59.999Z",
+      "next": "Coverage is incomplete. Inspect gaps and cursor manually. No second page purchased.",
+      "status": "REVIEW",
+      "usable": true
+    },
+    "atCutoff": {
+      "task": {
+        "id": "controls"
+      },
+      "source": "https://www.blockchainiq.co/api/x402/v1/stablecoins/events",
+      "attribution": "Blockchain IQ · Data for research, not investment advice.",
+      "receivedAt": "2026-12-15T09:35:36.866Z",
+      "checkedAt": "2026-12-16T11:59:59.999Z",
+      "spentAtomic": "20000",
+      "receipt": {
+        "status": "SIMULATION_ONLY",
+        "spentAtomic": "20000"
+      },
+      "data": {
+        "from": "2026-12-01",
+        "through": "2026-12-14",
+        "changes": [],
+        "pageCount": 0,
+        "gaps": 1,
+        "morePages": true,
+        "scope": "Covered EVM deployments only"
+      },
+      "basis": "End of last reported UTC day",
+      "asOf": "2026-12-14T23:59:59.999Z",
+      "expiresAt": "2026-12-16T11:59:59.999Z",
+      "next": "Discard for decisions. No automatic repurchase.",
+      "status": "EXPIRED",
+      "usable": false
+    }
+  }
+}
