@@ -29,3 +29,9 @@ On 16 Dec 2026, setup and the unsigned probe also ran directly on Linux with Nod
 | Native Windows and independent reader trial | unverified | Neither tested |
 
 Reproduce the offline checks from [the repository root](../README.md#evidence-and-scope). The [archive](../inspect.mjs) and [local desk](../desk.html) require no setup.
+
+## Published revision verification · 18 Dec 2026
+
+Anonymous public copy of `589997596a2330a2b325dc96584ac7f2ba69270f` on isolated Linux (Node v22.14.0): locked setup exit 0, unsigned probe `MATCHED_402` (`brief`, 10000 atomic, `spentAtomic=0`), core tests 111/111, accuracy 38/38, pattern scan 0 findings.
+
+A new real paid call on this revision settled on Base: [0x22f31bdb…70f240b9](paid-2026-12-18.json) · HTTP 200 · SETTLED · 10000 atomic USDC. Independently read back on chain: block 71689459, receipt status 0x1, USDC Transfer 10000 atomic to the quoted payee. The 15 Dec archive above is unchanged; its replay stays historical.
